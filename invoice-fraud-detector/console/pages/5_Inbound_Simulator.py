@@ -12,7 +12,22 @@ require_login()
 st.title("📨 Inbound simulator")
 st.caption("Load a labelled fraud scenario, paste your own extractor JSON, or import a result from the extraction "
            "workbench; edit it, and submit it through the real pipeline. Needs role reviewer or higher. "
-           "Same invoice number twice = duplicate; change `submission_id` for a fresh run.")
+           "Each loaded scenario gets a fresh `submission_id`; the same invoice number twice is still flagged as a duplicate.")
+
+
+def fresh_id(base: str) -> str:
+    return f"{base}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')[:-3]}"
+
+
+def scenario_doc(s: dict) -> dict:
+    """The scenario's invoice with a submission id unique to this load. Kept in the session so that pressing
+    Submit twice is a replay (same id, same content), not a second invoice."""
+    key = f"scen_sid_{s['name']}"
+    if key not in st.session_state:
+        st.session_state[key] = fresh_id(s["invoice"].get("submission_id") or "scen")
+    return {**s["invoice"], "submission_id": st.session_state[key]}
+
+
 
 scen = api("GET", "/simulator/scenarios") or []
 tab1, tab2, tab3 = st.tabs(["Scenario library", "Paste / upload JSON", "From extraction workbench"])
@@ -24,9 +39,15 @@ with tab1:
         s = scen[names.index(pick)]
         st.write(f"**{s['description']}**  \nExpected: `{s['expected']['outcome']}`" +
                  (f" · must flag `{', '.join(s['expected']['must_include'])}`" if s["expected"]["must_include"] else ""))
-        text = st.text_area("Invoice JSON", json.dumps(s["invoice"], indent=2, ensure_ascii=False), height=380, key=f"t_{pick}")
-        if st.button("Submit scenario", type="primary"):
+        doc = scenario_doc(s)
+        text = st.text_area("Invoice JSON", json.dumps(doc, indent=2, ensure_ascii=False), height=380,
+                            key=f"t_{pick}_{doc['submission_id']}")
+        b1, b2 = st.columns([1, 4])
+        if b1.button("Submit scenario", type="primary"):
             payload = text
+        if b2.button("New submission id", help="Load the scenario again under a new id, discarding edits"):
+            st.session_state.pop(f"scen_sid_{s['name']}", None)
+            st.rerun()
     else:
         st.info("No scenarios found on the server (IG_SCENARIO_DIR).")
 with tab2:
@@ -112,18 +133,35 @@ with tab3:
         if st.button("Submit workbench invoice", type="primary"):
             payload = text3
 
+res = None
 if payload:
     try:
         body = json.loads(payload)
     except json.JSONDecodeError as e:
         st.error(f"Invalid JSON: {e}")
         st.stop()
-    res = api("POST", "/ingest/invoices", json=body, ok_codes=(200,))
-    if res:
-        st.subheader(f"{OUTCOME_ICON.get(res['status'])} {res['status']}" + ("  (replay of an earlier submission)" if res.get("replayed") else ""))
-        st.write(f"Rule: `{res.get('rule')}` · soft score {res.get('soft_score')} · payment: **{res.get('payment') or 'not released'}**")
-        for r in res.get("reasons", []):
-            st.write("•", r)
-        st.write("Findings:", ", ".join(f"`{c}`" for c in res.get("finding_codes", [])) or "none")
-        st.session_state["selected_invoice"] = res["invoice_id"]
-        st.page_link("pages/2_Invoice_Detail.py", label="Open invoice detail →")
+    st.session_state.pop("retry_body", None)
+    res = api("POST", "/ingest/invoices", json=body, ok_codes=(200, 409))
+    if res is not None and "status" not in res:   # 409: id already used for different content
+        sid = body.get("idempotency_key") or body.get("submission_id")
+        st.session_state["retry_body"] = {**body, "submission_id": fresh_id(str(body.get("submission_id") or "sim")),
+                                          "idempotency_key": None}
+        st.session_state["retry_msg"] = (f"409: submission id `{sid}` was already used for different content. The API "
+                                         "refuses this so that a replayed or tampered message cannot replace an earlier invoice.")
+        res = None
+if st.session_state.get("retry_body"):
+    box = st.empty()
+    with box.container():
+        st.error(st.session_state["retry_msg"])
+        retry = st.button(f"Submit again as {st.session_state['retry_body']['submission_id']}", type="primary")
+    if retry:
+        box.empty()
+        res = api("POST", "/ingest/invoices", json=st.session_state.pop("retry_body"), ok_codes=(200,))
+if res:
+    st.subheader(f"{OUTCOME_ICON.get(res['status'])} {res['status']}" + ("  (replay of an earlier submission)" if res.get("replayed") else ""))
+    st.write(f"Rule: `{res.get('rule')}` · soft score {res.get('soft_score')} · payment: **{res.get('payment') or 'not released'}**")
+    for r in res.get("reasons", []):
+        st.write("•", r)
+    st.write("Findings:", ", ".join(f"`{c}`" for c in res.get("finding_codes", [])) or "none")
+    st.session_state["selected_invoice"] = res["invoice_id"]
+    st.page_link("pages/2_Invoice_Detail.py", label="Open invoice detail →")
