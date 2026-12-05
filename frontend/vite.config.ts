@@ -8,7 +8,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
-      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
+      // Backend port: API_PORT=8001 npm run dev (default 8000)
+      '/api': { target: `http://127.0.0.1:${process.env.API_PORT ?? '8000'}`, changeOrigin: false },
     },
   },
 })
