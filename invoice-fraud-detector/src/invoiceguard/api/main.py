@@ -115,7 +115,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     @app.get("/healthz")
     def healthz(svc: Services = Depends(svc_dep)) -> dict:
         return {"ok": True, "policy_version": svc.policy.version, "policy_hash": svc.policy.hash[:12],
-                "llm": "enabled" if svc.settings.anthropic_api_key else "template-fallback"}
+                "llm": "enabled" if svc.settings.llm_enabled else "template-fallback"}
 
     @app.post("/auth/login")
     def login(body: LoginIn, request: Request, svc: Services = Depends(svc_dep)) -> dict:

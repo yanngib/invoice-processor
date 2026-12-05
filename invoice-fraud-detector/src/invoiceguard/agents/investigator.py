@@ -142,10 +142,13 @@ class Investigator:
     def _get_client(self) -> Any | None:
         if self._client is not None:
             return self._client
-        if not self.s.anthropic_api_key:
+        if not self.s.llm_enabled:
             return None
         import anthropic
-        self._client = anthropic.Anthropic(api_key=self.s.anthropic_api_key, timeout=self.s.investigator_timeout_s, max_retries=1)
+        if self.s.anthropic_api_key:
+            self._client = anthropic.Anthropic(api_key=self.s.anthropic_api_key, timeout=self.s.investigator_timeout_s, max_retries=1)
+        else:  # IG_ANTHROPIC_AUTH=profile: SDK credential chain (env, `ant auth login` profile, ...)
+            self._client = anthropic.Anthropic(timeout=self.s.investigator_timeout_s, max_retries=1)
         return self._client
 
     # read-only tools — vendor_id is bound by the harness, never chosen by the model
@@ -174,7 +177,7 @@ class Investigator:
             client = self._get_client() if vendor_id else None
             if client is None:
                 sp.set_attribute("investigator.source", "template")
-                return template_brief(decision, name, callback, "no API key" if not self.s.anthropic_api_key else "no vendor")
+                return template_brief(decision, name, callback, "no API key" if not self.s.llm_enabled else "no vendor")
             try:
                 brief = self._llm(client, decision, invoice_id, vendor_id, amount, currency, callback)
                 sp.set_attribute("investigator.source", "llm")

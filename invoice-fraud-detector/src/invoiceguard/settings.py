@@ -27,6 +27,9 @@ class Settings:
     env: str = field(default_factory=lambda: os.environ.get("IG_ENV", "dev"))
     # LLM (optional)
     anthropic_api_key: str | None = field(default_factory=lambda: _secret("ANTHROPIC_API_KEY"))
+    # "key" (default): the LLM is used only when anthropic_api_key is set.
+    # "profile": with no key, let the SDK resolve credentials itself (e.g. an `ant auth login` profile).
+    anthropic_auth: str = field(default_factory=lambda: os.environ.get("IG_ANTHROPIC_AUTH", "key"))
     investigator_model: str = field(default_factory=lambda: os.environ.get("IG_INVESTIGATOR_MODEL", "claude-sonnet-5-5"))
     investigator_max_steps: int = field(default_factory=lambda: int(os.environ.get("IG_INVESTIGATOR_MAX_STEPS", "4")))
     investigator_max_tokens: int = field(default_factory=lambda: int(os.environ.get("IG_INVESTIGATOR_TOKEN_BUDGET", "6000")))
@@ -36,6 +39,10 @@ class Settings:
     # API
     rate_limit_per_min: int = field(default_factory=lambda: int(os.environ.get("IG_RATE_LIMIT_PER_MIN", "120")))
     session_ttl_s: int = field(default_factory=lambda: int(os.environ.get("IG_SESSION_TTL", "28800")))
+
+    @property
+    def llm_enabled(self) -> bool:
+        return bool(self.anthropic_api_key) or self.anthropic_auth == "profile"
 
     def validate_for_env(self) -> None:
         if self.env == "prod":
