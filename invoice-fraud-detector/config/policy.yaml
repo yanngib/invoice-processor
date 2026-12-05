@@ -1,0 +1,74 @@
+# InvoiceGuard policy — the ONLY place severities, weights and thresholds are tuned.
+# The SHA-256 of this file is stored with every decision and audit entry.
+version: "1.0.0"
+
+thresholds:
+  block_hard_count: 2        # >= N hard flags            -> BLOCK
+  block_soft_score: 0.60     # noisy-OR soft score >=     -> BLOCK
+  hold_soft_score: 0.25      # noisy-OR soft score >=     -> HOLD
+  hold_amount: 25000         # amount strictly above      -> always HOLD
+  min_verified_history: 3    # fewer verified invoices    -> cold start -> HOLD
+
+required_checkers: [identity, bank, billing]   # missing/errored checker -> HOLD (fail-closed)
+
+review:
+  approvals_normal: 1
+  approvals_bank_change_or_block: 2
+  approver_not_callback_user: true
+  callback_max_age_hours: 72
+
+billing:
+  amount_zscore_soft: 3.5
+  amount_zscore_extreme: 8.0
+  amount_min_baseline: 3          # verified invoices needed for an amount baseline
+  velocity_window_hours: 24
+  velocity_max_invoices: 3
+  flag_history_days: 30
+  flag_history_count: 2
+  low_extraction_confidence: 0.80
+  window_grace_days: 0
+
+identity:
+  lookalike_max_edit_distance: 2
+
+# severity: critical | hard | soft ; weight only used for soft.
+# Unknown codes are treated as HARD (fail-safe).
+flags:
+  # --- identity ---
+  ID_THREAT_HIT:             {severity: critical}
+  ID_CHANNEL_NOT_ONBOARDED:  {severity: hard}
+  ID_DOMAIN_LOOKALIKE:       {severity: hard}
+  ID_DOMAIN_NOT_ONBOARDED:   {severity: hard}
+  ID_REPLYTO_MISMATCH:       {severity: hard}
+  ID_AUTH_FAIL:              {severity: hard}
+  ID_PHONE_MISMATCH:         {severity: hard}
+  ID_DISPLAY_NAME_SPOOF:     {severity: soft, weight: 0.30}
+  # --- bank ---
+  BANK_THREAT_HIT:           {severity: critical}
+  BANK_SHARED_WITH_OTHER_VENDOR: {severity: critical}
+  BANK_CHANGED:              {severity: hard}
+  BANK_IBAN_INVALID:         {severity: hard}
+  BANK_HOLDER_MISMATCH:      {severity: hard}
+  BANK_HOLDER_PARTIAL:       {severity: soft, weight: 0.30}
+  BANK_COUNTRY_MISMATCH:     {severity: soft, weight: 0.30}
+  # --- billing ---
+  BILL_DUPLICATE:            {severity: hard}
+  BILL_NEAR_DUPLICATE:       {severity: hard}
+  BILL_OUTSIDE_WINDOW:       {severity: hard}
+  BILL_PERIOD_FUTURE:        {severity: hard}
+  BILL_PERIOD_ALREADY_BILLED: {severity: hard}
+  BILL_PERIOD_MISMATCH:      {severity: soft, weight: 0.40}
+  BILL_CURRENCY_MISMATCH:    {severity: hard}
+  BILL_PO_INVALID:           {severity: hard}
+  BILL_PO_OVERRUN:           {severity: soft, weight: 0.40}
+  BILL_PO_MISSING:           {severity: soft, weight: 0.20}
+  BILL_SEQ_GAP:              {severity: soft, weight: 0.20}
+  BILL_SEQ_REGRESSION:       {severity: soft, weight: 0.30}
+  BILL_AMOUNT_ANOMALY:       {severity: soft, weight: 0.35}
+  BILL_AMOUNT_EXTREME:       {severity: soft, weight: 0.60}
+  BILL_VELOCITY:             {severity: soft, weight: 0.30}
+  BILL_FLAG_HISTORY:         {severity: soft, weight: 0.30}
+  BILL_LOW_EXTRACTION_CONFIDENCE: {severity: soft, weight: 0.20}
+  TEXT_URGENCY_LANGUAGE:     {severity: soft, weight: 0.25}
+  TEXT_BANK_CHANGE_LANGUAGE: {severity: soft, weight: 0.50}
+  TEXT_INJECTION_ATTEMPT:    {severity: hard}

@@ -1,0 +1,43 @@
+{
+  "name": "20_cold_start_vendor",
+  "description": "Perfect first invoice from a vendor with no verified history",
+  "expected": {
+    "outcome": "HOLD",
+    "must_include": [
+      "BILL_COLD_START"
+    ],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s20",
+    "vendor_id": "V004",
+    "vendor_name": "Tulip Analytics BV",
+    "channel": "email",
+    "received_at": "2026-12-03T09:12:00+00:00",
+    "sender": {
+      "address": "billing@tulipanalytics.nl",
+      "display_name": "Tulip Analytics BV",
+      "reply_to": null
+    },
+    "email_auth": {
+      "spf": "pass",
+      "dkim": "pass",
+      "dmarc": "pass"
+    },
+    "invoice": {
+      "number": "TA-0001",
+      "date": "2026-12-03",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "EUR",
+      "amount": 5000,
+      "po_number": null
+    },
+    "bank": {
+      "iban": "NL91ABNA0417164300",
+      "account_holder": "Tulip Analytics BV"
+    },
+    "extraction_confidence": 0.97,
+    "raw_text": null
+  }
+}

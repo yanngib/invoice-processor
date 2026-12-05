@@ -1,0 +1,36 @@
+{
+  "name": "18_threat_listed_phone",
+  "description": "Sender number is on the fraud list",
+  "expected": {
+    "outcome": "BLOCK",
+    "must_include": [
+      "ID_THREAT_HIT"
+    ],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s18",
+    "vendor_id": "V001",
+    "vendor_name": "Acme Data Consulting Ltd",
+    "channel": "whatsapp",
+    "received_at": "2026-12-03T18:40:00+00:00",
+    "sender": {
+      "phone": "+2348012345678",
+      "display_name": "Acme Data Consulting Ltd"
+    },
+    "invoice": {
+      "number": "ACM-0006",
+      "date": "2026-12-03",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "GBP",
+      "amount": 8200
+    },
+    "bank": {
+      "iban": "GB82WEST12345698765432",
+      "account_holder": "Acme Data Consulting Ltd"
+    },
+    "extraction_confidence": 0.95,
+    "raw_text": null
+  }
+}

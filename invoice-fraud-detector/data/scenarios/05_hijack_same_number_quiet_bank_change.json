@@ -1,0 +1,36 @@
+{
+  "name": "05_hijack_same_number_quiet_bank_change",
+  "description": "Real number, new account, no suspicious wording -> must still not be auto-paid",
+  "expected": {
+    "outcome": "HOLD",
+    "must_include": [
+      "BANK_CHANGED"
+    ],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s05",
+    "vendor_id": "V001",
+    "vendor_name": "Acme Data Consulting Ltd",
+    "channel": "whatsapp",
+    "received_at": "2026-12-03T18:40:00+00:00",
+    "sender": {
+      "phone": "+447700900101",
+      "display_name": "Acme Data Consulting Ltd"
+    },
+    "invoice": {
+      "number": "ACM-0006",
+      "date": "2026-12-03",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "GBP",
+      "amount": 8200
+    },
+    "bank": {
+      "iban": "GB33BUKB20201555555555",
+      "account_holder": "Acme Data Consulting Ltd"
+    },
+    "extraction_confidence": 0.95,
+    "raw_text": null
+  }
+}

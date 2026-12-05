@@ -1,0 +1,83 @@
+name: invoiceguard
+
+# Quick start:   python scripts/make_secrets.py && docker compose up --build
+#   console  http://localhost:8501      api  http://localhost:8000/docs
+# Tests/evals:   docker compose --profile test run --rm tests
+#                docker compose --profile test run --rm evals
+# Tracing sink:  docker compose --profile observability up   (OTLP collector -> Langfuse, see README)
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp"]
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *hardening
+    build: { context: ., dockerfile: docker/api.Dockerfile, target: runtime }
+    environment:
+      IG_ENV: ${IG_ENV:-dev}
+      IG_SEED_ON_START: ${IG_SEED_ON_START:-1}          # loads synthetic vendors/users if the DB is empty (dev only)
+      IG_SEED_PASSWORD: ${IG_SEED_PASSWORD:-changeme}
+      IG_SCENARIO_DIR: /app/data/scenarios
+      IG_ACCOUNT_PEPPER_FILE: /run/secrets/ig_account_pepper
+      IG_AUDIT_KEY_FILE: /run/secrets/ig_audit_key
+      IG_TOKEN_KEY_FILE: /run/secrets/ig_token_key
+      IG_INGEST_SECRET_FILE: /run/secrets/ig_ingest_secret
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key   # empty file => templated investigator briefs
+      IG_INVESTIGATOR_MODEL: ${IG_INVESTIGATOR_MODEL:-claude-sonnet-5-5}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    secrets: [ig_account_pepper, ig_audit_key, ig_token_key, ig_ingest_secret, anthropic_api_key]
+    volumes: ["ig-data:/var/lib/invoiceguard"]
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [frontend, backend]
+
+  console:
+    <<: *hardening
+    build: { context: ., dockerfile: docker/console.Dockerfile }
+    environment:
+      IG_API_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["127.0.0.1:8501:8501"]
+    networks: [frontend]
+
+  # ---- optional: OpenTelemetry collector (forwards spans to Langfuse or any OTLP backend) ----
+  otel-collector:
+    profiles: [observability]
+    <<: *hardening
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ["--config=/etc/otel/config.yaml"]
+    environment:
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://host.docker.internal:3000}
+      LANGFUSE_AUTH: ${LANGFUSE_AUTH:-}                  # base64("public_key:secret_key")
+    volumes: ["./docker/otel-collector.yaml:/etc/otel/config.yaml:ro"]
+    networks: [backend]
+
+  # ---- test tooling ----
+  tests:
+    profiles: [test]
+    build: { context: ., dockerfile: docker/api.Dockerfile, target: test }
+    command: ["pytest"]
+    networks: [backend]
+  evals:
+    profiles: [test]
+    build: { context: ., dockerfile: docker/api.Dockerfile, target: test }
+    command: ["python", "-m", "invoiceguard.evals"]
+    networks: [backend]
+
+networks:
+  frontend: {}                       # console <-> api (api also needs egress to the Anthropic API when a key is set)
+  backend: { internal: true }        # api <-> collector only, no internet
+
+volumes:
+  ig-data: {}
+
+secrets:
+  ig_account_pepper: { file: ./secrets/ig_account_pepper }
+  ig_audit_key:      { file: ./secrets/ig_audit_key }
+  ig_token_key:      { file: ./secrets/ig_token_key }
+  ig_ingest_secret:  { file: ./secrets/ig_ingest_secret }
+  anthropic_api_key: { file: ./secrets/anthropic_api_key }

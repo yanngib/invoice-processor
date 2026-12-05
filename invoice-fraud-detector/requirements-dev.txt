@@ -1,0 +1,3 @@
+-r requirements.txt
+-r requirements-console.txt
+pytest>=8,<9

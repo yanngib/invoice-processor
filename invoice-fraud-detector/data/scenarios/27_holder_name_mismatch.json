@@ -1,0 +1,43 @@
+{
+  "name": "27_holder_name_mismatch",
+  "description": "Right account number, wrong account-holder name",
+  "expected": {
+    "outcome": "HOLD",
+    "must_include": [
+      "BANK_HOLDER_MISMATCH"
+    ],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s27",
+    "vendor_id": "V001",
+    "vendor_name": "Acme Data Consulting Ltd",
+    "channel": "email",
+    "received_at": "2026-12-03T09:12:00+00:00",
+    "sender": {
+      "address": "billing@acmedata.co.uk",
+      "display_name": "Acme Data Consulting Ltd",
+      "reply_to": null
+    },
+    "email_auth": {
+      "spf": "pass",
+      "dkim": "pass",
+      "dmarc": "pass"
+    },
+    "invoice": {
+      "number": "ACM-0006",
+      "date": "2026-12-03",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "GBP",
+      "amount": 8200,
+      "po_number": null
+    },
+    "bank": {
+      "iban": "GB82WEST12345698765432",
+      "account_holder": "J Smith Trading"
+    },
+    "extraction_confidence": 0.97,
+    "raw_text": null
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "15_over_25k_clean",
+  "description": "Everything verifies but the amount exceeds 25,000 -> always HOLD",
+  "expected": {
+    "outcome": "HOLD",
+    "must_include": [],
+    "must_exclude": [
+      "BANK_CHANGED"
+    ]
+  },
+  "invoice": {
+    "submission_id": "s15",
+    "vendor_id": "V005",
+    "vendor_name": "Orion Platform Engineering SpA",
+    "channel": "email",
+    "received_at": "2026-12-03T09:12:00+00:00",
+    "sender": {
+      "address": "billing@orionpe.it",
+      "display_name": "Orion Platform Engineering SpA",
+      "reply_to": null
+    },
+    "email_auth": {
+      "spf": "pass",
+      "dkim": "pass",
+      "dmarc": "pass"
+    },
+    "invoice": {
+      "number": "OPE-0006",
+      "date": "2026-12-03",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "EUR",
+      "amount": 30200,
+      "po_number": null
+    },
+    "bank": {
+      "iban": "IT60X0542811101000000123456",
+      "account_holder": "Orion Platform Engineering SpA"
+    },
+    "extraction_confidence": 0.97,
+    "raw_text": null
+  }
+}

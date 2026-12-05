@@ -1,0 +1,311 @@
+{
+  "vendors": [
+    {
+      "profile": {
+        "vendor_id": "V001",
+        "legal_name": "Acme Data Consulting Ltd",
+        "country": "GB",
+        "contact_phone": "+447700900101",
+        "contact_email": "accounts@acmedata.co.uk",
+        "domains": [
+          "acmedata.co.uk"
+        ],
+        "phones": [
+          "+447700900101"
+        ],
+        "channels": [
+          "email",
+          "whatsapp"
+        ],
+        "currency": "GBP",
+        "cadence": "monthly",
+        "window_start_day": 1,
+        "window_end_day": 10,
+        "requires_po": false,
+        "invoice_prefix": "ACM-"
+      },
+      "iban": "GB82WEST12345698765432",
+      "holder": "Acme Data Consulting Ltd",
+      "history": [
+        {
+          "number": "ACM-0001",
+          "period_start": "2026-06-01",
+          "period_end": "2026-06-30",
+          "received_at": "2026-07-04T09:30:00+00:00",
+          "amount": 8000
+        },
+        {
+          "number": "ACM-0002",
+          "period_start": "2026-07-01",
+          "period_end": "2026-07-31",
+          "received_at": "2026-08-05T09:30:00+00:00",
+          "amount": 8200
+        },
+        {
+          "number": "ACM-0003",
+          "period_start": "2026-08-01",
+          "period_end": "2026-08-31",
+          "received_at": "2026-09-03T09:30:00+00:00",
+          "amount": 8100
+        },
+        {
+          "number": "ACM-0004",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "received_at": "2026-10-04T09:30:00+00:00",
+          "amount": 8300
+        },
+        {
+          "number": "ACM-0005",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "received_at": "2026-11-05T09:30:00+00:00",
+          "amount": 8100
+        }
+      ],
+      "pos": []
+    },
+    {
+      "profile": {
+        "vendor_id": "V002",
+        "legal_name": "Berlin Cloud Services GmbH",
+        "country": "DE",
+        "contact_phone": "+4915112345678",
+        "contact_email": "buchhaltung@berlincloud.de",
+        "domains": [
+          "berlincloud.de"
+        ],
+        "phones": [],
+        "channels": [
+          "email"
+        ],
+        "currency": "EUR",
+        "cadence": "monthly",
+        "window_start_day": 1,
+        "window_end_day": 8,
+        "requires_po": true,
+        "invoice_prefix": "BCS-"
+      },
+      "iban": "DE89370400440532013000",
+      "holder": "Berlin Cloud Services GmbH",
+      "history": [
+        {
+          "number": "BCS-0001",
+          "period_start": "2026-06-01",
+          "period_end": "2026-06-30",
+          "received_at": "2026-07-04T09:30:00+00:00",
+          "amount": 12500
+        },
+        {
+          "number": "BCS-0002",
+          "period_start": "2026-07-01",
+          "period_end": "2026-07-31",
+          "received_at": "2026-08-05T09:30:00+00:00",
+          "amount": 13000
+        },
+        {
+          "number": "BCS-0003",
+          "period_start": "2026-08-01",
+          "period_end": "2026-08-31",
+          "received_at": "2026-09-03T09:30:00+00:00",
+          "amount": 12800
+        },
+        {
+          "number": "BCS-0004",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "received_at": "2026-10-04T09:30:00+00:00",
+          "amount": 13200
+        },
+        {
+          "number": "BCS-0005",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "received_at": "2026-11-05T09:30:00+00:00",
+          "amount": 12900
+        }
+      ],
+      "pos": [
+        {
+          "po_number": "PO-7781",
+          "currency": "EUR",
+          "total": 200000,
+          "billed": 64400
+        }
+      ]
+    },
+    {
+      "profile": {
+        "vendor_id": "V003",
+        "legal_name": "Lumière Design SAS",
+        "country": "FR",
+        "contact_phone": "+33612345678",
+        "contact_email": "compta@lumieredesign.fr",
+        "domains": [
+          "lumieredesign.fr"
+        ],
+        "phones": [
+          "+33612345678"
+        ],
+        "channels": [
+          "email",
+          "whatsapp"
+        ],
+        "currency": "EUR",
+        "cadence": "monthly",
+        "window_start_day": 1,
+        "window_end_day": 5,
+        "requires_po": false,
+        "invoice_prefix": "LD-"
+      },
+      "iban": "FR1420041010050500013M02606",
+      "holder": "Lumiere Design SAS",
+      "history": [
+        {
+          "number": "LD-0001",
+          "period_start": "2026-06-01",
+          "period_end": "2026-06-30",
+          "received_at": "2026-07-04T09:30:00+00:00",
+          "amount": 4200
+        },
+        {
+          "number": "LD-0002",
+          "period_start": "2026-07-01",
+          "period_end": "2026-07-31",
+          "received_at": "2026-08-05T09:30:00+00:00",
+          "amount": 4400
+        },
+        {
+          "number": "LD-0003",
+          "period_start": "2026-08-01",
+          "period_end": "2026-08-31",
+          "received_at": "2026-09-03T09:30:00+00:00",
+          "amount": 4300
+        },
+        {
+          "number": "LD-0004",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "received_at": "2026-10-04T09:30:00+00:00",
+          "amount": 4500
+        },
+        {
+          "number": "LD-0005",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "received_at": "2026-11-05T09:30:00+00:00",
+          "amount": 4350
+        }
+      ],
+      "pos": []
+    },
+    {
+      "profile": {
+        "vendor_id": "V004",
+        "legal_name": "Tulip Analytics BV",
+        "country": "NL",
+        "contact_phone": "+31612345678",
+        "contact_email": "finance@tulipanalytics.nl",
+        "domains": [
+          "tulipanalytics.nl"
+        ],
+        "phones": [],
+        "channels": [
+          "email"
+        ],
+        "currency": "EUR",
+        "cadence": "monthly",
+        "window_start_day": 1,
+        "window_end_day": 10,
+        "requires_po": false,
+        "invoice_prefix": "TA-"
+      },
+      "iban": "NL91ABNA0417164300",
+      "holder": "Tulip Analytics BV",
+      "history": [],
+      "pos": []
+    },
+    {
+      "profile": {
+        "vendor_id": "V005",
+        "legal_name": "Orion Platform Engineering SpA",
+        "country": "IT",
+        "contact_phone": "+393331234567",
+        "contact_email": "amministrazione@orionpe.it",
+        "domains": [
+          "orionpe.it"
+        ],
+        "phones": [],
+        "channels": [
+          "email"
+        ],
+        "currency": "EUR",
+        "cadence": "monthly",
+        "window_start_day": 1,
+        "window_end_day": 10,
+        "requires_po": false,
+        "invoice_prefix": "OPE-"
+      },
+      "iban": "IT60X0542811101000000123456",
+      "holder": "Orion Platform Engineering SpA",
+      "history": [
+        {
+          "number": "OPE-0001",
+          "period_start": "2026-06-01",
+          "period_end": "2026-06-30",
+          "received_at": "2026-07-04T09:30:00+00:00",
+          "amount": 29000
+        },
+        {
+          "number": "OPE-0002",
+          "period_start": "2026-07-01",
+          "period_end": "2026-07-31",
+          "received_at": "2026-08-05T09:30:00+00:00",
+          "amount": 30500
+        },
+        {
+          "number": "OPE-0003",
+          "period_start": "2026-08-01",
+          "period_end": "2026-08-31",
+          "received_at": "2026-09-03T09:30:00+00:00",
+          "amount": 30000
+        },
+        {
+          "number": "OPE-0004",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "received_at": "2026-10-04T09:30:00+00:00",
+          "amount": 31000
+        },
+        {
+          "number": "OPE-0005",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "received_at": "2026-11-05T09:30:00+00:00",
+          "amount": 29500
+        }
+      ],
+      "pos": []
+    }
+  ],
+  "threats": {
+    "accounts": [
+      [
+        "GB29NWBK60161331926819",
+        "known mule account"
+      ]
+    ],
+    "domains": [
+      [
+        "acme-invoices.top",
+        "phishing domain"
+      ]
+    ],
+    "phones": [
+      [
+        "+2348012345678",
+        "fraud ring number"
+      ]
+    ]
+  }
+}

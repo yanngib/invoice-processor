@@ -1,0 +1,44 @@
+{
+  "name": "13_sequence_gap_plus_spike",
+  "description": "Skipped invoice numbers and a bigger amount",
+  "expected": {
+    "outcome": "HOLD",
+    "must_include": [
+      "BILL_SEQ_GAP",
+      "BILL_AMOUNT_ANOMALY"
+    ],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s13",
+    "vendor_id": "V001",
+    "vendor_name": "Acme Data Consulting Ltd",
+    "channel": "email",
+    "received_at": "2026-12-03T09:12:00+00:00",
+    "sender": {
+      "address": "billing@acmedata.co.uk",
+      "display_name": "Acme Data Consulting Ltd",
+      "reply_to": null
+    },
+    "email_auth": {
+      "spf": "pass",
+      "dkim": "pass",
+      "dmarc": "pass"
+    },
+    "invoice": {
+      "number": "ACM-0009",
+      "date": "2026-12-03",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "GBP",
+      "amount": 10000,
+      "po_number": null
+    },
+    "bank": {
+      "iban": "GB82WEST12345698765432",
+      "account_holder": "Acme Data Consulting Ltd"
+    },
+    "extraction_confidence": 0.97,
+    "raw_text": null
+  }
+}

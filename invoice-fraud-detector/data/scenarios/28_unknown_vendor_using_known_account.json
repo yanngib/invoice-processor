@@ -1,0 +1,44 @@
+{
+  "name": "28_unknown_vendor_using_known_account",
+  "description": "Unknown 'vendor' quoting an onboarded vendor's account",
+  "expected": {
+    "outcome": "BLOCK",
+    "must_include": [
+      "BANK_SHARED_WITH_OTHER_VENDOR",
+      "ID_VENDOR_UNRESOLVED"
+    ],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s28",
+    "vendor_id": "V999",
+    "vendor_name": "Totally New Consulting",
+    "channel": "email",
+    "received_at": "2026-12-03T09:12:00+00:00",
+    "sender": {
+      "address": "billing@totallynew.io",
+      "display_name": "Totally New Consulting",
+      "reply_to": null
+    },
+    "email_auth": {
+      "spf": "pass",
+      "dkim": "pass",
+      "dmarc": "pass"
+    },
+    "invoice": {
+      "number": "TN-001",
+      "date": "2026-12-03",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "EUR",
+      "amount": 4000,
+      "po_number": null
+    },
+    "bank": {
+      "iban": "FR1420041010050500013M02606",
+      "account_holder": "Totally New Consulting"
+    },
+    "extraction_confidence": 0.97,
+    "raw_text": null
+  }
+}

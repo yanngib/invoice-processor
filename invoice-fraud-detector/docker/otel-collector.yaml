@@ -1,0 +1,33 @@
+# OTLP/HTTP in from the API, out to: (1) collector debug log, (2) Langfuse's OTLP endpoint.
+# Langfuse itself is NOT bundled (its self-host stack needs Postgres+ClickHouse+Redis+MinIO) — run it
+# from Langfuse's official docker-compose, or use Langfuse Cloud, then set LANGFUSE_HOST / LANGFUSE_AUTH.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+  # defence in depth: drop any attribute that could carry raw sensitive values
+  attributes/scrub:
+    actions:
+      - { key: raw_text, action: delete }
+      - { key: iban, action: delete }
+      - { key: account_number, action: delete }
+      - { key: sender_phone, action: delete }
+
+exporters:
+  debug:
+    verbosity: basic
+  otlphttp/langfuse:
+    endpoint: ${env:LANGFUSE_HOST}/api/public/otel
+    headers:
+      Authorization: "Basic ${env:LANGFUSE_AUTH}"
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [attributes/scrub, batch]
+      exporters: [debug, otlphttp/langfuse]

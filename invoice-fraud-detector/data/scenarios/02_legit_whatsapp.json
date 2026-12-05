@@ -1,0 +1,34 @@
+{
+  "name": "02_legit_whatsapp",
+  "description": "Regular invoice via the vendor's onboarded WhatsApp number",
+  "expected": {
+    "outcome": "AUTO_APPROVE",
+    "must_include": [],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s02",
+    "vendor_id": "V003",
+    "vendor_name": "Lumière Design SAS",
+    "channel": "whatsapp",
+    "received_at": "2026-12-02T10:00:00+00:00",
+    "sender": {
+      "phone": "+33612345678",
+      "display_name": "Lumière Design SAS"
+    },
+    "invoice": {
+      "number": "LD-0006",
+      "date": "2026-12-02",
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "currency": "EUR",
+      "amount": 4400
+    },
+    "bank": {
+      "iban": "FR1420041010050500013M02606",
+      "account_holder": "Lumiere Design SAS"
+    },
+    "extraction_confidence": 0.95,
+    "raw_text": null
+  }
+}
