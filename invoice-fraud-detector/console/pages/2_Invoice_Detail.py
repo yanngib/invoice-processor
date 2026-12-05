@@ -47,6 +47,28 @@ if dec:
     else:
         st.success("No findings — every check passed.")
 
+norm = d.get("normalized") or {}
+if norm.get("supplier") or norm.get("customer") or norm.get("line_items") or norm.get("total"):
+    st.subheader("Invoice details (as extracted)")
+    c1, c2, c3 = st.columns(3)
+    for col, title, party in ((c1, "Supplier", norm.get("supplier")), (c2, "Customer", norm.get("customer"))):
+        with col:
+            st.markdown(f"**{title}**")
+            if party:
+                st.write("  \n".join(x for x in (party.get("name"), party.get("address"),
+                                                 f"Tax id: {party['tax_id']}" if party.get("tax_id") else None) if x))
+            else:
+                st.write("—")
+    with c3:
+        st.markdown("**Dates**")
+        st.write(f"Invoice: {norm.get('invoice_date') or '—'}  \nDue: {norm.get('due_date') or '—'}")
+    if norm.get("line_items"):
+        st.dataframe(pd.DataFrame(norm["line_items"]), use_container_width=True, hide_index=True)
+    rows = [(k.replace("_", " ").capitalize(), norm.get(k)) for k in ("subtotal", "discount", "shipping", "fees", "tax", "total")]
+    st.write(" · ".join(f"{k}: **{v}**" for k, v in rows if v is not None) + f"  ({norm.get('currency')})")
+    if norm.get("tax_breakdown"):
+        st.caption("Tax: " + "; ".join(f"{t.get('rate')}% on {t.get('base') or '?'} = {t.get('amount')}" for t in norm["tax_breakdown"]))
+
 with st.expander("Normalized invoice (masked, raw text quarantined)"):
     st.json(d["normalized"])
 

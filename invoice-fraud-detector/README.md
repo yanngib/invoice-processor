@@ -5,6 +5,11 @@ details and submits plausible invoices (often with a new bank account) to divert
 **Every channel the vendor controls is untrusted**, so verification is out-of-band (callback to the number recorded at onboarding).
 
 Input: JSON from your (separate) extraction step → `InvoiceIn` (`src/invoiceguard/schemas/models.py`).
+`invoice` also accepts the extraction workbench's detail fields: `invoice_number` / `invoice_date` / `total`
+(alternatives to `number` / `date` / `amount`; if both names are sent they must agree), `due_date`, `supplier` and
+`customer` (`name`, `address`, `tax_id`), `line_items`, `subtotal`, `discount`, `shipping`, `fees`, `tax`,
+`tax_breakdown` (amounts as decimal strings). All are optional; when present the identity and billing agents check
+them (see below) and reviewers see them on Invoice Detail. They are never passed to the LLM investigator.
 Output: `AUTO_APPROVE` (to a stub payment outbox), `HOLD` (investigator brief + review desk) or `BLOCK`.
 
 ## Quick start
@@ -12,11 +17,14 @@ Output: `AUTO_APPROVE` (to a stub payment outbox), `HOLD` (investigator brief + 
 ```bash
 python scripts/make_secrets.py          # random pepper/keys into ./secrets (git-ignored); empty Anthropic key
 docker compose up --build               # console http://localhost:8501   api http://localhost:8000/docs
-docker compose --profile test run --rm tests      # 116 tests
-docker compose --profile test run --rm evals      # labelled scenarios -> confusion matrix
+docker compose --profile test run --rm tests      # 143 tests
+docker compose --profile test run --rm evals      # labelled scenarios -> confusion matrix (35 scenarios)
 ```
 Demo users (password `changeme`, set `IG_SEED_PASSWORD`): `viewer1`, `reviewer1/2`, `approver1/2`, `admin1`.
 Submit JSON files: `python scripts/send_invoice.py data/scenarios/` (HMAC-signed; secret from `secrets/ig_ingest_secret`).
+The console's **Inbound simulator** has a *From extraction workbench* tab: upload a workbench result JSON, pick an
+invoice, fill in how it arrived (vendor, channel, sender, email auth, bank, period, PO) and submit. The workbench does
+not extract the billing period, so add it there, or monthly vendors are held with `BILL_PERIOD_MISSING`.
 To enable the LLM investigator put a key in `secrets/anthropic_api_key` (empty = deterministic templated briefs).
 
 Without Docker (dev): `python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt && python scripts/generate_data.py && pytest`
@@ -32,9 +40,9 @@ JSON ─► ingest (HMAC-signed, idempotent) ─► quarantine ─► LangGraph 
 
 | Part | What it does |
 |---|---|
-| **Identity agent** | channel vs onboarded channels · sender domain incl. lookalikes (homoglyph, punycode, `rn`→`m`, TLD swap, embedding) · Reply-To · SPF/DKIM/DMARC · sender number (non-email) · threat list |
+| **Identity agent** | channel vs onboarded channels · sender domain incl. lookalikes (homoglyph, punycode, `rn`→`m`, TLD swap, embedding) · Reply-To · SPF/DKIM/DMARC · sender number (non-email) · threat list · supplier name / tax id on the document vs the onboarded vendor |
 | **Bank agent** | HMAC of account vs vault · IBAN mod-97 · IBAN/BIC country · holder-name similarity · *same account used by another vendor* (critical) · threat list |
-| **Billing agent** | invoicing window & period · duplicates/near-duplicates · numbering gaps/regressions · robust (median/MAD) amount baseline from **trusted** invoices only · currency · PO validity/balance · urgency / "bank changed" / injection wording · velocity · recent flag history · extraction confidence |
+| **Billing agent** | invoicing window & period · duplicates/near-duplicates · numbering gaps/regressions · robust (median/MAD) amount baseline from **trusted** invoices only · currency · PO validity/balance · urgency / "bank changed" / injection wording · velocity · recent flag history · extraction confidence · arithmetic of lines, subtotal, tax breakdown and total · invoice addressed to us (`billing.customer_names`) |
 | **Policy engine** | pure rules in `config/policy.yaml` (hash recorded with every decision). Critical, ≥2 hard, or soft score ≥0.60 → BLOCK. 1 hard, soft ≥0.25, amount >25,000, bank changed, or any *unknown* evidence (incl. cold-start vendor) → HOLD. Checker error/timeout/missing → HOLD (fail-closed; never overrides a BLOCK). Soft score = noisy-OR |
 | **Investigator** | HOLD only. Claude Sonnet with 3 read-only tools, step/token/time budgets, structured findings only; callback number overwritten from the onboarding profile; contact details in output stripped; templated fallback without a key or on any violation |
 | **Review desk** | backend state machine: verified callback to the onboarding number → N distinct approvers (2 for bank change/BLOCK), callback-maker ≠ approver, threat-listed invoices can never be approved |

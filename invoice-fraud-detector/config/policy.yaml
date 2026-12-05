@@ -1,6 +1,6 @@
 # InvoiceGuard policy — the ONLY place severities, weights and thresholds are tuned.
 # The SHA-256 of this file is stored with every decision and audit entry.
-version: "1.0.0"
+version: "1.1.0"
 
 thresholds:
   block_hard_count: 2        # >= N hard flags            -> BLOCK
@@ -27,6 +27,8 @@ billing:
   flag_history_count: 2
   low_extraction_confidence: 0.80
   window_grace_days: 0
+  # Our own legal names: an invoice addressed to anyone else is flagged (BILL_CUSTOMER_MISMATCH).
+  customer_names: ["Northwind Holdings Ltd"]
 
 identity:
   lookalike_max_edit_distance: 2
@@ -43,6 +45,9 @@ flags:
   ID_AUTH_FAIL:              {severity: hard}
   ID_PHONE_MISMATCH:         {severity: hard}
   ID_DISPLAY_NAME_SPOOF:     {severity: soft, weight: 0.30}
+  ID_SUPPLIER_NAME_MISMATCH: {severity: hard}
+  ID_SUPPLIER_NAME_PARTIAL:  {severity: soft, weight: 0.20}
+  ID_SUPPLIER_TAX_ID_MISMATCH: {severity: hard}
   # --- bank ---
   BANK_THREAT_HIT:           {severity: critical}
   BANK_SHARED_WITH_OTHER_VENDOR: {severity: critical}
@@ -69,6 +74,8 @@ flags:
   BILL_VELOCITY:             {severity: soft, weight: 0.30}
   BILL_FLAG_HISTORY:         {severity: soft, weight: 0.30}
   BILL_LOW_EXTRACTION_CONFIDENCE: {severity: soft, weight: 0.20}
+  BILL_TOTALS_INCONSISTENT:  {severity: soft, weight: 0.35}
+  BILL_CUSTOMER_MISMATCH:    {severity: hard}
   TEXT_URGENCY_LANGUAGE:     {severity: soft, weight: 0.25}
   TEXT_BANK_CHANGE_LANGUAGE: {severity: soft, weight: 0.50}
   TEXT_INJECTION_ATTEMPT:    {severity: hard}

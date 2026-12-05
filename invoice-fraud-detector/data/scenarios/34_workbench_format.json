@@ -1,0 +1,85 @@
+{
+  "name": "34_workbench_format",
+  "description": "Legitimate invoice in the extraction workbench's format (invoice_number / invoice_date / total)",
+  "expected": {
+    "outcome": "AUTO_APPROVE",
+    "must_include": [],
+    "must_exclude": []
+  },
+  "invoice": {
+    "submission_id": "s34",
+    "vendor_id": "V003",
+    "vendor_name": "Lumière Design SAS",
+    "channel": "email",
+    "received_at": "2026-12-02T10:00:00+00:00",
+    "sender": {
+      "address": "billing@lumieredesign.fr",
+      "display_name": "Lumière Design SAS",
+      "reply_to": null
+    },
+    "email_auth": {
+      "spf": "pass",
+      "dkim": "pass",
+      "dmarc": "pass"
+    },
+    "invoice": {
+      "invoice_number": "LD-0006",
+      "invoice_date": "2026-12-02",
+      "currency": "EUR",
+      "due_date": "2027-01-01",
+      "supplier": {
+        "name": "Lumière Design SAS",
+        "address": "18 rue des Lilas, 69003 Lyon, FRANCE",
+        "tax_id": "FR40123456789"
+      },
+      "customer": {
+        "name": "Northwind Holdings Ltd",
+        "address": "1 Harbour Street, London EC1A 1AA, UNITED KINGDOM"
+      },
+      "line_items": [
+        {
+          "description": "Professional services - November 2026",
+          "quantity": "1.00",
+          "unit_price": "3300.00",
+          "amount": "3300.00"
+        },
+        {
+          "description": "Travel and expenses",
+          "quantity": "1.00",
+          "unit_price": "366.67",
+          "amount": "366.67"
+        }
+      ],
+      "subtotal": "3666.67",
+      "discount": null,
+      "shipping": null,
+      "fees": null,
+      "tax": "733.33",
+      "tax_breakdown": [
+        {
+          "rate": "20",
+          "base": "3666.67",
+          "amount": "733.33"
+        }
+      ],
+      "total": "4400.00",
+      "source_pages": [
+        1
+      ],
+      "evidence": [],
+      "validation": {
+        "status": "valid",
+        "issues": [],
+        "recovery_attempts": 0
+      },
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30"
+    },
+    "bank": {
+      "iban": "FR1420041010050500013M02606",
+      "account_holder": "Lumiere Design SAS"
+    },
+    "extraction_confidence": 0.97,
+    "raw_text": null
+  }
+}

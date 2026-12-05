@@ -66,7 +66,7 @@ def test_replay_returns_same_decision_and_no_second_payment(client):
 def test_idempotency_key_reuse_with_different_content_conflicts(client):
     inv = scenario_invoice("01")
     assert signed_post(client, inv, key="k1").status_code == 200
-    inv2 = {**inv, "invoice": {**inv["invoice"], "amount": 9999.0}}
+    inv2 = {**inv, "invoice": {**inv["invoice"], "amount": 9999.0, "total": "9999.00"}}
     assert signed_post(client, inv2, key="k1").status_code == 409
 
 

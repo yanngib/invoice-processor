@@ -31,7 +31,44 @@
       "period_end": "2026-10-31",
       "currency": "GBP",
       "amount": 8100,
-      "po_number": null
+      "po_number": null,
+      "due_date": "2027-01-02",
+      "supplier": {
+        "name": "Acme Data Consulting Ltd",
+        "address": "12 Fenwick Lane, Reading RG1 2AB, UNITED KINGDOM",
+        "tax_id": "GB123456789"
+      },
+      "customer": {
+        "name": "Northwind Holdings Ltd",
+        "address": "1 Harbour Street, London EC1A 1AA, UNITED KINGDOM"
+      },
+      "line_items": [
+        {
+          "description": "Professional services - October 2026",
+          "quantity": "1.00",
+          "unit_price": "6075.00",
+          "amount": "6075.00"
+        },
+        {
+          "description": "Travel and expenses",
+          "quantity": "1.00",
+          "unit_price": "675.00",
+          "amount": "675.00"
+        }
+      ],
+      "subtotal": "6750.00",
+      "discount": null,
+      "shipping": null,
+      "fees": null,
+      "tax": "1350.00",
+      "tax_breakdown": [
+        {
+          "rate": "20",
+          "base": "6750.00",
+          "amount": "1350.00"
+        }
+      ],
+      "total": "8100.00"
     },
     "bank": {
       "iban": "GB82WEST12345698765432",

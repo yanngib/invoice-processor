@@ -1,18 +1,21 @@
 """Pydantic models: the inbound invoice contract and the internal findings/decision types.
 
-`InvoiceIn` is our proposed contract for the extractor's JSON. `raw_text` is the only
-free-text field and is QUARANTINED: only quarantine.text_signals ever reads it.
+`InvoiceIn` is our proposed contract for the extractor's JSON. `raw_text` is QUARANTINED:
+only quarantine.text_signals ever reads it. The invoice detail fields (supplier/customer,
+line items, totals) are also extractor output: they are length-bounded, stored for reviewers,
+and never passed to the LLM investigator.
 """
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from enum import Enum
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 __all__ = [
-    "Channel", "AuthResult", "Sender", "EmailAuth", "InvoiceBody", "BankDetails", "InvoiceIn",
+    "Channel", "AuthResult", "Sender", "EmailAuth", "Party", "LineItem", "TaxLine", "InvoiceBody", "BankDetails", "InvoiceIn",
     "Severity", "FindingStatus", "Finding", "Outcome", "PolicyDecision", "NormalizedInvoice",
     "TextSignals", "InvestigationBrief", "VendorProfile",
 ]
@@ -36,6 +39,35 @@ class EmailAuth(BaseModel):
     dmarc: Optional[AuthResult] = None
 
 
+Money = Optional[Decimal]  # decimal strings ("238.60") keep their precision; numbers are accepted too
+
+
+class Party(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    name: Optional[str] = Field(default=None, max_length=300)
+    address: Optional[str] = Field(default=None, max_length=500)
+    tax_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class LineItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    description: Optional[str] = Field(default=None, max_length=500)
+    quantity: Money = None
+    unit_price: Money = None
+    amount: Money = None
+
+
+class TaxLine(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    rate: Money = None  # percent, e.g. "15"
+    base: Money = None
+    amount: Money = None
+
+
+# Names used by the extraction workbench output -> names used here.
+_BODY_ALIASES = {"invoice_number": "number", "invoice_date": "date", "total": "amount"}
+
+
 class InvoiceBody(BaseModel):
     model_config = ConfigDict(extra="ignore")
     number: str
@@ -45,6 +77,48 @@ class InvoiceBody(BaseModel):
     currency: str = Field(min_length=3, max_length=3)
     amount: float = Field(gt=0)
     po_number: Optional[str] = None
+    # Invoice details (optional; e.g. from the extraction workbench)
+    due_date: Optional[date] = None
+    supplier: Optional[Party] = None
+    customer: Optional[Party] = None
+    line_items: list[LineItem] = Field(default_factory=list, max_length=500)
+    subtotal: Money = None
+    discount: Money = None
+    shipping: Money = None
+    fees: Money = None
+    tax: Money = None
+    tax_breakdown: list[TaxLine] = Field(default_factory=list, max_length=20)
+    total: Money = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_extractor_names(cls, data: Any) -> Any:
+        """Accept invoice_number / invoice_date / total for number / date / amount.
+        If both names are given they must agree: a payload must not carry two different values."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        for alias, name in _BODY_ALIASES.items():
+            if data.get(alias) is None:
+                continue
+            if data.get(name) is None:
+                data[name] = data[alias]
+            elif not _same(data[name], data[alias]):
+                raise ValueError(f"{name} and {alias} disagree")
+        return data
+
+    @model_validator(mode="after")
+    def _total_matches_amount(self) -> "InvoiceBody":
+        if self.total is not None and abs(Decimal(str(self.amount)) - self.total) > Decimal("0.005"):
+            raise ValueError("amount and total disagree")
+        return self
+
+
+def _same(a: Any, b: Any) -> bool:
+    try:
+        return Decimal(str(a)) == Decimal(str(b))
+    except Exception:
+        return str(a).strip() == str(b).strip()
 
 
 class BankDetails(BaseModel):
@@ -102,6 +176,17 @@ class NormalizedInvoice(BaseModel):
     currency: str
     amount: float
     po_number: Optional[str] = None
+    due_date: Optional[date] = None
+    supplier: Optional[Party] = None
+    customer: Optional[Party] = None
+    line_items: list[LineItem] = Field(default_factory=list)
+    subtotal: Money = None
+    discount: Money = None
+    shipping: Money = None
+    fees: Money = None
+    tax: Money = None
+    tax_breakdown: list[TaxLine] = Field(default_factory=list)
+    total: Money = None
     account_hmac: Optional[str] = None
     account_last4: Optional[str] = None
     account_kind: Optional[Literal["iban", "account"]] = None
@@ -186,4 +271,5 @@ class VendorProfile(BaseModel):
     window_end_day: int = 10
     requires_po: bool = False
     invoice_prefix: Optional[str] = None
+    tax_id: Optional[str] = None       # VAT / GST / company tax number recorded at onboarding
     status: Literal["active", "suspended"] = "active"

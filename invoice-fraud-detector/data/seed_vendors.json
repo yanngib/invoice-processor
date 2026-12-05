@@ -22,7 +22,8 @@
         "window_start_day": 1,
         "window_end_day": 10,
         "requires_po": false,
-        "invoice_prefix": "ACM-"
+        "invoice_prefix": "ACM-",
+        "tax_id": "GB123456789"
       },
       "iban": "GB82WEST12345698765432",
       "holder": "Acme Data Consulting Ltd",
@@ -84,7 +85,8 @@
         "window_start_day": 1,
         "window_end_day": 8,
         "requires_po": true,
-        "invoice_prefix": "BCS-"
+        "invoice_prefix": "BCS-",
+        "tax_id": "DE811234567"
       },
       "iban": "DE89370400440532013000",
       "holder": "Berlin Cloud Services GmbH",
@@ -156,7 +158,8 @@
         "window_start_day": 1,
         "window_end_day": 5,
         "requires_po": false,
-        "invoice_prefix": "LD-"
+        "invoice_prefix": "LD-",
+        "tax_id": "FR40123456789"
       },
       "iban": "FR1420041010050500013M02606",
       "holder": "Lumiere Design SAS",
@@ -218,7 +221,8 @@
         "window_start_day": 1,
         "window_end_day": 10,
         "requires_po": false,
-        "invoice_prefix": "TA-"
+        "invoice_prefix": "TA-",
+        "tax_id": "NL812345678B01"
       },
       "iban": "NL91ABNA0417164300",
       "holder": "Tulip Analytics BV",
@@ -244,7 +248,8 @@
         "window_start_day": 1,
         "window_end_day": 10,
         "requires_po": false,
-        "invoice_prefix": "OPE-"
+        "invoice_prefix": "OPE-",
+        "tax_id": "IT01234567890"
       },
       "iban": "IT60X0542811101000000123456",
       "holder": "Orion Platform Engineering SpA",

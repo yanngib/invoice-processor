@@ -1,6 +1,9 @@
 """Identity agent: is this really the vendor? (channel, sender domain incl. lookalikes,
-Reply-To, email authentication, sender number for non-email channels, threat memory)."""
+Reply-To, email authentication, sender number for non-email channels, threat memory,
+supplier name / tax id printed on the invoice)."""
 from __future__ import annotations
+
+import re
 
 from ..quarantine import identifiers as ids
 from ..security.hashing import domain_key, phone_hmac
@@ -8,6 +11,11 @@ from ..security.masking import mask_phone
 from .common import CheckContext, CheckResult, flag, unknown
 
 A = "identity"
+
+
+def normalize_tax_id(s: str | None) -> str:
+    """Compare tax ids ignoring spaces, dashes, dots and case ("110-294-174" == "110 294 174")."""
+    return re.sub(r"[^A-Z0-9]", "", (s or "").upper())
 
 
 def check_identity(ctx: CheckContext) -> CheckResult:
@@ -26,6 +34,22 @@ def check_identity(ctx: CheckContext) -> CheckResult:
         r.findings.append(unknown(A, "ID_VENDOR_UNRESOLVED", "Vendor not found in semantic memory; cannot verify identity",
                                   claimed=inv.claimed_vendor_id or inv.vendor_name or "none"))
         return r
+
+    # supplier printed on the invoice (only when the extractor supplied it)
+    sup = inv.supplier
+    if sup is not None and (sup.name or sup.tax_id):
+        r.checks_run.append("supplier")
+        if sup.name:
+            sim = ids.name_similarity(sup.name, v.legal_name)
+            if sim < 0.6:
+                r.findings.append(flag(A, "ID_SUPPLIER_NAME_MISMATCH", "Supplier on the invoice is not the vendor",
+                                       similarity=round(sim, 2), supplier=sup.name))
+            elif sim < 0.88:
+                r.findings.append(flag(A, "ID_SUPPLIER_NAME_PARTIAL", "Supplier name only partly matches the vendor",
+                                       similarity=round(sim, 2), supplier=sup.name))
+        if sup.tax_id and v.tax_id and normalize_tax_id(sup.tax_id) != normalize_tax_id(v.tax_id):
+            r.findings.append(flag(A, "ID_SUPPLIER_TAX_ID_MISMATCH", "Supplier tax id differs from the one recorded at onboarding",
+                                   invoice_tax_id=sup.tax_id))
 
     # channel
     r.checks_run.append("channel")

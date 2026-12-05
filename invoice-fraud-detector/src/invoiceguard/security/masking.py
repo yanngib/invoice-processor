@@ -10,6 +10,10 @@ _PHONE = re.compile(r"(\+?\d[\d\s().-]{7,}\d)")
 _EMAIL = re.compile(r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+)\b")
 
 SENSITIVE_KEYS = {"iban", "account_number", "account", "phone", "sender_phone", "raw_text", "password", "token", "secret"}
+# Structured, non-personal values that the phone pattern would otherwise mangle
+# (ISO dates, money amounts, quantities, tax rates, company tax ids).
+STRUCTURED_KEYS = {"invoice_date", "due_date", "period_start", "period_end", "received_at", "quantity", "unit_price",
+                   "amount", "subtotal", "discount", "shipping", "fees", "tax", "total", "rate", "base", "tax_id"}
 
 
 def mask_iban(v: str) -> str:
@@ -45,6 +49,8 @@ def mask_obj(obj: Any, _key: str = "") -> Any:
             return mask_phone(obj)
         if k in {"password", "token", "secret"}:
             return "[redacted]"
+        if k in STRUCTURED_KEYS:
+            return obj
         return mask_text(obj)
     return obj
 

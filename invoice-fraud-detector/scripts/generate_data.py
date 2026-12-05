@@ -8,6 +8,8 @@ scenarios are deterministic: checkers use the invoice's received_at, not the wal
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,37 +33,86 @@ VENDORS = [
     {"profile": {"vendor_id": "V001", "legal_name": "Acme Data Consulting Ltd", "country": "GB", "contact_phone": "+447700900101",
                  "contact_email": "accounts@acmedata.co.uk", "domains": ["acmedata.co.uk"], "phones": ["+447700900101"],
                  "channels": ["email", "whatsapp"], "currency": "GBP", "cadence": "monthly", "window_start_day": 1,
-                 "window_end_day": 10, "requires_po": False, "invoice_prefix": "ACM-"},
+                 "window_end_day": 10, "requires_po": False, "invoice_prefix": "ACM-", "tax_id": "GB123456789"},
      "iban": "GB82WEST12345698765432", "holder": "Acme Data Consulting Ltd",
      "history": hist("ACM-", [8000, 8200, 8100, 8300, 8100]), "pos": []},
     {"profile": {"vendor_id": "V002", "legal_name": "Berlin Cloud Services GmbH", "country": "DE", "contact_phone": "+4915112345678",
                  "contact_email": "buchhaltung@berlincloud.de", "domains": ["berlincloud.de"], "phones": [],
                  "channels": ["email"], "currency": "EUR", "cadence": "monthly", "window_start_day": 1,
-                 "window_end_day": 8, "requires_po": True, "invoice_prefix": "BCS-"},
+                 "window_end_day": 8, "requires_po": True, "invoice_prefix": "BCS-", "tax_id": "DE811234567"},
      "iban": "DE89370400440532013000", "holder": "Berlin Cloud Services GmbH",
      "history": hist("BCS-", [12500, 13000, 12800, 13200, 12900]),
      "pos": [{"po_number": "PO-7781", "currency": "EUR", "total": 200000, "billed": 64400}]},
     {"profile": {"vendor_id": "V003", "legal_name": "Lumière Design SAS", "country": "FR", "contact_phone": "+33612345678",
                  "contact_email": "compta@lumieredesign.fr", "domains": ["lumieredesign.fr"], "phones": ["+33612345678"],
                  "channels": ["email", "whatsapp"], "currency": "EUR", "cadence": "monthly", "window_start_day": 1,
-                 "window_end_day": 5, "requires_po": False, "invoice_prefix": "LD-"},
+                 "window_end_day": 5, "requires_po": False, "invoice_prefix": "LD-", "tax_id": "FR40123456789"},
      "iban": "FR1420041010050500013M02606", "holder": "Lumiere Design SAS",
      "history": hist("LD-", [4200, 4400, 4300, 4500, 4350]), "pos": []},
     {"profile": {"vendor_id": "V004", "legal_name": "Tulip Analytics BV", "country": "NL", "contact_phone": "+31612345678",
                  "contact_email": "finance@tulipanalytics.nl", "domains": ["tulipanalytics.nl"], "phones": [],
                  "channels": ["email"], "currency": "EUR", "cadence": "monthly", "window_start_day": 1,
-                 "window_end_day": 10, "requires_po": False, "invoice_prefix": "TA-"},
+                 "window_end_day": 10, "requires_po": False, "invoice_prefix": "TA-", "tax_id": "NL812345678B01"},
      "iban": "NL91ABNA0417164300", "holder": "Tulip Analytics BV", "history": [], "pos": []},
     {"profile": {"vendor_id": "V005", "legal_name": "Orion Platform Engineering SpA", "country": "IT", "contact_phone": "+393331234567",
                  "contact_email": "amministrazione@orionpe.it", "domains": ["orionpe.it"], "phones": [],
                  "channels": ["email"], "currency": "EUR", "cadence": "monthly", "window_start_day": 1,
-                 "window_end_day": 10, "requires_po": False, "invoice_prefix": "OPE-"},
+                 "window_end_day": 10, "requires_po": False, "invoice_prefix": "OPE-", "tax_id": "IT01234567890"},
      "iban": "IT60X0542811101000000123456", "holder": "Orion Platform Engineering SpA",
      "history": hist("OPE-", [29000, 30500, 30000, 31000, 29500]), "pos": []},
 ]
 
 THREATS = {"accounts": [("GB29NWBK60161331926819", "known mule account")],
            "domains": [("acme-invoices.top", "phishing domain")], "phones": [("+2348012345678", "fraud ring number")]}
+
+# ----------------------------------------------------------------------------- invoice details
+# What an extractor reads off the document (supplier, customer, lines, tax, totals); same
+# field names as the extraction workbench. Must match config/policy.yaml billing.customer_names.
+OUR_COMPANY = {"name": "Northwind Holdings Ltd", "address": "1 Harbour Street, London EC1A 1AA, UNITED KINGDOM"}
+OTHER_CUSTOMER = {"name": "Globex Retail plc", "address": "77 Market Square, Leeds LS1 6DT, UNITED KINGDOM"}
+ADDRESSES = {
+    "V001": "12 Fenwick Lane, Reading RG1 2AB, UNITED KINGDOM",
+    "V002": "Torstrasse 140, 10119 Berlin, GERMANY",
+    "V003": "18 rue des Lilas, 69003 Lyon, FRANCE",
+    "V004": "Keizersgracht 210, 1016 DZ Amsterdam, NETHERLANDS",
+    "V005": "Via Torino 51, 20123 Milano, ITALY",
+}
+VAT_RATE = {"GB": 20, "DE": 19, "FR": 20, "NL": 21, "IT": 22}
+PROFILES = {v["profile"]["vendor_id"]: v["profile"] for v in VENDORS}
+CENT = Decimal("0.01")
+
+
+def details(vendor: str, name: str, amount: float, issued: str, *, period_end: str | None = None) -> dict:
+    """Supplier/customer/line items/tax/totals that add up to ``amount`` (tax-exclusive lines)."""
+    prof = PROFILES.get(vendor)
+    rate = VAT_RATE.get(prof["country"], 20) if prof else 20
+    total = Decimal(str(amount)).quantize(CENT)
+    subtotal = (total / (1 + Decimal(rate) / 100)).quantize(CENT)
+    tax = total - subtotal
+    services = (subtotal * Decimal("0.9")).quantize(CENT)
+    expenses = subtotal - services
+    month = date.fromisoformat(period_end).strftime("%B %Y") if period_end else "services"
+    return {
+        "due_date": (date.fromisoformat(issued) + timedelta(days=30)).isoformat(),
+        "supplier": {"name": prof["legal_name"] if prof else name, "address": ADDRESSES.get(vendor),
+                     "tax_id": prof.get("tax_id") if prof else None},
+        "customer": dict(OUR_COMPANY),
+        "line_items": [
+            {"description": f"Professional services - {month}", "quantity": "1.00", "unit_price": str(services), "amount": str(services)},
+            {"description": "Travel and expenses", "quantity": "1.00", "unit_price": str(expenses), "amount": str(expenses)},
+        ],
+        "subtotal": str(subtotal), "discount": None, "shipping": None, "fees": None,
+        "tax": str(tax), "tax_breakdown": [{"rate": str(rate), "base": str(subtotal), "amount": str(tax)}],
+        "total": str(total),
+    }
+
+
+def with_details(doc: dict, **over) -> dict:
+    """Return a copy of a submission with invoice detail fields replaced (e.g. supplier=..., total=...)."""
+    out = json.loads(json.dumps(doc))
+    out["invoice"].update(over)
+    return out
+
 
 # ----------------------------------------------------------------------------- scenarios
 GOOD_AUTH = {"spf": "pass", "dkim": "pass", "dmarc": "pass"}
@@ -75,7 +126,8 @@ def email_inv(sub, vendor, name, domain, number, amount, iban, holder, *, period
             "sender": {"address": f"{sender_local}@{domain}", "display_name": display or name, "reply_to": reply_to},
             "email_auth": auth,
             "invoice": {"number": number, "date": received[:10], "period_start": period[0], "period_end": period[1],
-                        "currency": currency, "amount": amount, "po_number": po},
+                        "currency": currency, "amount": amount, "po_number": po,
+                        **details(vendor, name, amount, received[:10], period_end=period[1])},
             "bank": {"iban": iban, "account_holder": holder}, "extraction_confidence": conf, "raw_text": text}
 
 
@@ -84,8 +136,23 @@ def wa_inv(sub, vendor, name, phone, number, amount, iban, holder, *, period=("2
     return {"submission_id": sub, "vendor_id": vendor, "vendor_name": name, "channel": "whatsapp", "received_at": received,
             "sender": {"phone": phone, "display_name": name},
             "invoice": {"number": number, "date": received[:10], "period_start": period[0], "period_end": period[1],
-                        "currency": currency, "amount": amount},
+                        "currency": currency, "amount": amount,
+                        **details(vendor, name, amount, received[:10], period_end=period[1])},
             "bank": {"iban": iban, "account_holder": holder}, "extraction_confidence": conf, "raw_text": text}
+
+
+def workbench_inv(sub, vendor, name, domain, number, amount, iban, holder, *, currency, received,
+                  period=("2026-11-01", "2026-11-30")):
+    """Email submission whose `invoice` is one invoice object from the extraction workbench's JSON."""
+    doc = email_inv(sub, vendor, name, domain, number, amount, iban, holder, currency=currency, received=received,
+                    period=period or ("2026-11-01", "2026-11-30"))
+    body = {"invoice_number": number, "invoice_date": received[:10], "currency": currency,
+            **details(vendor, name, amount, received[:10], period_end=period[1] if period else None),
+            "source_pages": [1], "evidence": [], "validation": {"status": "valid", "issues": [], "recovery_attempts": 0}}
+    if period:
+        body.update(period_start=period[0], period_end=period[1])
+    doc["invoice"] = body
+    return doc
 
 
 A = ("V001", "Acme Data Consulting Ltd")
@@ -157,14 +224,41 @@ SCENARIOS = [
      email_inv("s28", "V999", "Totally New Consulting", "totallynew.io", "TN-001", 4000, "FR1420041010050500013M02606", "Totally New Consulting", currency="EUR")),
     ("25_wrong_channel_for_email_only_vendor", "Email-only vendor suddenly invoices over WhatsApp from a new number", "BLOCK",
      ["ID_CHANNEL_NOT_ONBOARDED", "ID_PHONE_MISMATCH"], [],
-     {**wa_inv("s25", "V002", "Berlin Cloud Services GmbH", "+4915199999999", "BCS-0006", 13000, "DE89370400440532013000",
-               "Berlin Cloud Services GmbH", currency="EUR", received="2026-12-03T09:00:00+00:00"),
-      "invoice": {"number": "BCS-0006", "date": "2026-12-03", "period_start": "2026-11-01", "period_end": "2026-11-30",
-                  "currency": "EUR", "amount": 13000, "po_number": "PO-7781"}}),
+     with_details(wa_inv("s25", "V002", "Berlin Cloud Services GmbH", "+4915199999999", "BCS-0006", 13000,
+                         "DE89370400440532013000", "Berlin Cloud Services GmbH", currency="EUR",
+                         received="2026-12-03T09:00:00+00:00"), po_number="PO-7781")),
     ("26_homoglyph_domain", "Cyrillic 'а' in the sender domain", "HOLD", ["ID_DOMAIN_LOOKALIKE"], [],
      email_inv("s26", *A, "аcmedata.co.uk", "ACM-0006", 8200, AI, AH)),
     ("27_holder_name_mismatch", "Right account number, wrong account-holder name", "HOLD", ["BANK_HOLDER_MISMATCH"], [],
      email_inv("s27", *A, "acmedata.co.uk", "ACM-0006", 8200, AI, "J Smith Trading")),
+    # --- invoice detail fields (supplier / customer / totals as read off the document) ---
+    ("29_totals_tampered", "Lines, subtotal and tax are for 7,200 but the total was edited to 8,200", "HOLD",
+     ["BILL_TOTALS_INCONSISTENT"], ["BANK_CHANGED"],
+     with_details(email_inv("s29", *A, "acmedata.co.uk", "ACM-0006", 8200, AI, AH),
+                  **{**details("V001", A[1], 7200, "2026-12-03", period_end="2026-11-30"), "total": "8200.00"})),
+    ("30_invoice_for_other_customer", "Hijacked WhatsApp forwards a genuine invoice made out to another client", "HOLD",
+     ["BILL_CUSTOMER_MISMATCH"], ["BANK_CHANGED"],
+     with_details(wa_inv("s30", *A, "+447700900101", "ACM-0006", 8200, AI, AH), customer=OTHER_CUSTOMER)),
+    ("31_other_customer_new_bank", "Another client's invoice, re-sent with a new bank account", "BLOCK",
+     ["BILL_CUSTOMER_MISMATCH", "BANK_CHANGED"], [],
+     with_details(wa_inv("s31", *A, "+447700900101", "ACM-0006", 8200, NEW_IBAN, AH), customer=OTHER_CUSTOMER)),
+    ("32_supplier_tax_id_mismatch", "Supplier tax number on the invoice differs from onboarding", "HOLD",
+     ["ID_SUPPLIER_TAX_ID_MISMATCH"], [],
+     with_details(email_inv("s32", *A, "acmedata.co.uk", "ACM-0006", 8200, AI, AH),
+                  supplier={"name": A[1], "address": ADDRESSES["V001"], "tax_id": "GB987654321"})),
+    ("33_supplier_name_mismatch", "Sent from the vendor's mailbox, but the document is another company's invoice", "HOLD",
+     ["ID_SUPPLIER_NAME_MISMATCH"], [],
+     with_details(email_inv("s33", *A, "acmedata.co.uk", "ACM-0006", 8200, AI, AH),
+                  supplier={"name": "Brightline Staffing Ltd", "address": "4 Mill Road, Cambridge CB1 2AD, UNITED KINGDOM",
+                            "tax_id": None})),
+    ("34_workbench_format", "Legitimate invoice in the extraction workbench's format (invoice_number / invoice_date / total)",
+     "AUTO_APPROVE", [], [], workbench_inv("s34", "V003", "Lumière Design SAS", "lumieredesign.fr", "LD-0006", 4400,
+                                          "FR1420041010050500013M02606", "Lumiere Design SAS", currency="EUR",
+                                          received="2026-12-02T10:00:00+00:00")),
+    ("35_workbench_format_no_period", "Workbench invoice without the billing period (the workbench does not extract it)",
+     "HOLD", ["BILL_PERIOD_MISSING"], [], workbench_inv("s35", "V003", "Lumière Design SAS", "lumieredesign.fr", "LD-0006",
+                                                       4400, "FR1420041010050500013M02606", "Lumiere Design SAS",
+                                                       currency="EUR", received="2026-12-02T10:00:00+00:00", period=None)),
 ]
 
 
